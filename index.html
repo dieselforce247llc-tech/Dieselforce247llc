@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DF247 Dispatch — Multi-User</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.6/dist/umd/supabase.js"></script>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui;margin:0;padding:16px;background:#F9FAFB;color:#111}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;max-width:560px;margin:0 auto}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  input{padding:12px;border:1px solid #e5e7eb;border-radius:10px;flex:1;min-width:220px}
+  button{padding:12px 14px;border-radius:10px;border:none;font-weight:700}
+  .primary{background:#DC2626;color:#fff}
+  .secondary{background:#1F2937;color:#fff}
+  .ok{background:#10B981;color:#fff}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>DF247 Dispatch — Team Sign-In</h2>
+  <p>Use your work email to create an account or sign in.</p>
+  <div class="row" style="margin-top:8px">
+    <input id="email" type="email" placeholder="you@dieselforce247llc.net">
+    <input id="password" type="password" placeholder="Password (8+ chars)">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="primary" onclick="signIn()">Sign In</button>
+    <button class="secondary" onclick="signUp()">Create Account</button>
+    <button class="ok" onclick="sendOtp()">Magic Link</button>
+  </div>
+</div>
+
+<div class="card" id="app" style="margin-top:12px;display:none">
+  <p>Signed in as: <b id="who"></b></p>
+  <p>✅ Success! DF247 Dispatch is live. Next, I’ll help you connect trip logging + profit tracking.</p>
+  <button class="secondary" onclick="logout()">Sign out</button>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://mwisbobwvtwdxpqohqmn.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13aXNib2J3dnR3ZHhwcW9ocW1uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE1MjEyNjcsImV4cCI6MjA3NzA5NzI2N30.TMeHW5RMM1MTFD764MhV7ErBfti-8xYAbTxv3J8y8tI';
+const supa = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function showApp(user){ document.getElementById('who').textContent=user?.email||''; document.getElementById('app').style.display='block'; }
+function hideApp(){ document.getElementById('app').style.display='none'; }
+
+async function signIn(){
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const { data, error } = await supa.auth.signInWithPassword({ email, password });
+  if(error){ alert(error.message); return; }
+  showApp(data.user);
+}
+async function signUp(){
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const { data, error } = await supa.auth.signUp({ email, password });
+  if(error){ alert(error.message); return; }
+  alert('Account created. Check your email to confirm, then sign in.');
+}
+async function sendOtp(){
+  const email = document.getElementById('email').value.trim();
+  const { error } = await supa.auth.signInWithOtp({ email });
+  if(error){ alert(error.message); return; }
+  alert('Magic link sent. Check your email.');
+}
+async function logout(){
+  await supa.auth.signOut();
+  hideApp();
+}
+supa.auth.onAuthStateChange((evt, session) => { if(session?.user) showApp(session.user); else hideApp(); });
+</script>
+</body></html>
